@@ -1,0 +1,24 @@
+# Opt-in feedback-driven self-evolution patch over the shipped Web composition.
+# The host service records turn-level feedback; the browser bar is loaded from
+# the client plugin's dsh.client manifest, exactly like ui-goal/ui-message-feedback.
+
+- insert:
+    - id: self-evolve
+      name: '@deepseek-ai/dsh-self-evolve'
+      config:
+        maxNoteBytes: 8192
+        trigger: auto
+        maxIssuesPerAnalysis: 8
+        issueDir: .dsh-evolve/issues
+        proposalDir: .agents/notes/proposed
+        pluginPrefix: jzl
+
+    - id: self-evolve-subagent-driver
+      name: '@deepseek-ai/dsh-self-evolve/subagent-driver'
+      config:
+        provider: spawn
+        maxDigestChars: 32000
+        maxIssuesPerAnalysis: 8
+
+    - id: ui-self-evolve
+      name: '@deepseek-ai/dsh-client-ui-self-evolve'

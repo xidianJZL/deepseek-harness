@@ -1,0 +1,66 @@
+/** `self-evolve` namespace dictionaries. */
+
+/** Simplified Chinese dictionary (the key-set source of truth). */
+export const zh = {
+  'bar.prompt': '本轮结果如何？',
+  'bar.write': '写反馈',
+  'bar.skip': '不反馈',
+  'bar.mute': '不再提醒',
+  'bar.submit': '提交反馈',
+  'bar.cancel': '取消',
+  'bar.aria': '反馈意见',
+  'bar.sent': '已记录反馈',
+  'review.nav': '自进化',
+  'review.refresh': '刷新',
+  'review.loading': '加载中…',
+  'review.empty': '暂无待处理的优化建议',
+  'review.propose': '生成提案',
+  'review.draft': '生成草稿',
+  'review.safety': '运行安全门',
+  'review.mount': '批准挂载',
+  'review.reject': '拒绝',
+  'review.proposalPath': '提案已生成：',
+  'review.draftName': '草稿已生成：',
+  'review.safetyVerdict': '安全门判定：',
+  'review.safetyReport': '安全报告',
+  'review.mounted': '已批准并挂载',
+  'review.mountedFalse': '已批准，但未挂载（无运行中会话或动态运行器）',
+  'review.mountTargetMissing': '挂载失败：未找到目标插件 ',
+  'review.mountRunFailed': '挂载失败：',
+  'review.done': '完成',
+  'review.drafting': '生成中…',
+} satisfies Record<string, string>
+
+/** The self-evolve namespace key union. */
+export type SelfEvolveKey = keyof typeof zh
+
+/** English dictionary, checked complete against the zh key set. */
+export const en = {
+  'bar.prompt': 'How was this turn?',
+  'bar.write': 'Write feedback',
+  'bar.skip': 'Not now',
+  'bar.mute': "Don't ask again",
+  'bar.submit': 'Submit feedback',
+  'bar.cancel': 'Cancel',
+  'bar.aria': 'Feedback note',
+  'bar.sent': 'Feedback recorded',
+  'review.nav': 'Self-Evolve',
+  'review.refresh': 'Refresh',
+  'review.loading': 'Loading…',
+  'review.empty': 'No pending improvements',
+  'review.propose': 'Propose',
+  'review.draft': 'Draft plugin',
+  'review.safety': 'Safety gate',
+  'review.mount': 'Approve & mount',
+  'review.reject': 'Reject',
+  'review.proposalPath': 'Proposal written: ',
+  'review.draftName': 'Draft generated: ',
+  'review.safetyVerdict': 'Safety verdict: ',
+  'review.safetyReport': 'Safety report',
+  'review.mounted': 'Approved and mounted',
+  'review.mountedFalse': 'Approved, not mounted (no live session or dynamic runner)',
+  'review.mountTargetMissing': 'Mount failed: target plugin not found ',
+  'review.mountRunFailed': 'Mount failed: ',
+  'review.done': 'Done',
+  'review.drafting': 'Drafting…',
+} satisfies Record<SelfEvolveKey, string>

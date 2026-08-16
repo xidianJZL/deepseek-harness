@@ -1,0 +1,6 @@
+# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
+# side as of the last confirmed-consistent state. Both languages carry equal authority;
+# after editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/proposed/feature/2026-08-15-self-evolve-feedback-loop.md
+2026-08-15-self-evolve-feedback-loop.md: b33e004c6e9e03a7839bafbbd105910ec6cb788c
+2026-08-15-self-evolve-feedback-loop.zh.md: c04d52b3d84c281d1a825d4fdc870b5de220a99e

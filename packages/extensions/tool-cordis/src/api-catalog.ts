@@ -1006,6 +1006,61 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'selfEvolve',
+    summary: 'Host service owning the self-evolution loop: feedback recording now, and analysis / issue / safety-gate orchestration across later milestones.',
+    description: 'Host service owning the self-evolution loop: feedback recording now, and analysis / issue / safety-gate orchestration across later milestones.',
+    methods: [
+      {
+        signature: '@Remote(\'submitFeedback\') async submitFeedback(request: SubmitFeedbackRequest): Promise<SubmitFeedbackResult>',
+        description: 'Record one turn-level feedback item as a durable log event plus a domain row. Analysis is not started here; the M1 milestone wires that on top of the recorded feedback.',
+        parameters: [{ name: 'request', description: 'session, turn, and feedback text.' }],
+        returns: 'the committed feedback id or an explicit business failure.',
+      },
+      {
+        signature: '@Remote(\'generateProposal\') async generateProposal(request: GenerateProposalRequest): Promise<GenerateProposalResult>',
+        description: 'Promote one issue into an Agent Note proposal draft on disk, then advance its status to processing.',
+        parameters: [{ name: 'request', description: 'issue identity.' }],
+        returns: 'the written path or an explicit failure.',
+      },
+      {
+        signature: '@Remote(\'generatePluginDraft\') async generatePluginDraft(request: GeneratePluginDraftRequest): Promise<GeneratePluginDraftResult>',
+        description: 'Generate one plugin draft from an accepted issue. Resolves the plugin name (D1 `jzl-` prefix for new plugins, D10 boundary for bumps), then delegates source generation to the optional draft driver.',
+        parameters: [{ name: 'request', description: 'issue, creation mode, and optional bump target.' }],
+        returns: 'the draft identity and source, or an explicit failure.',
+      },
+      {
+        signature: '@Remote(\'approveAndMount\') async approveAndMount(request: ApproveAndMountRequest): Promise<ApproveAndMountResult>',
+        description: 'Approve and mount a safety-cleared plugin draft. Mounting runs through the optional dynamic Cordis runner; without one the draft is approved but not mounted.',
+        parameters: [{ name: 'request', description: 'draft, its safety report, and resolved name/source.' }],
+        returns: 'whether the draft mounted, or a safety-gate refusal.',
+      },
+      {
+        signature: '@Remote(\'runSafetyCheck\') async runSafetyCheck(request: RunSafetyCheckRequest): Promise<RunSafetyCheckResult>',
+        description: 'Run the static safety gate over one plugin draft and persist the report. The LLM review and sandbox smoke run layer on top in the M3 driver.',
+        parameters: [{ name: 'request', description: 'draft identity and source.' }],
+        returns: 'the safety report.',
+      },
+      {
+        signature: '@Remote(\'listPendingIssues\') listPendingIssues(): ListPendingIssuesResult',
+        description: 'List every pending issue across sessions, in insertion order.',
+        parameters: [],
+        returns: 'the pending issues.',
+      },
+      {
+        signature: '@Remote(\'getAnalysis\') getAnalysis(request: GetAnalysisRequest): GetAnalysisResult',
+        description: 'Read one analysis run by id.',
+        parameters: [{ name: 'request', description: 'analysis identity.' }],
+        returns: 'the analysis, or null when unknown.',
+      },
+      {
+        signature: '@Remote(\'setIssueStatus\') async setIssueStatus(request: SetIssueStatusRequest): Promise<SetIssueStatusResult>',
+        description: 'Advance one issue through the decision lifecycle.',
+        parameters: [{ name: 'request', description: 'issue identity and desired status.' }],
+        returns: 'the committed issue.',
+      },
+    ],
+  },
+  {
     key: 'sessionPersistence',
     summary: 'Durable append-only session storage.',
     description: 'Durable append-only session storage. Implementations preserve contiguous, losslessly JSON-serializable events; append resolves only after durability, and load balances a complete interrupted tail without rewriting committed events.',
@@ -2650,6 +2705,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type AgentStatus = \'idle\' | \'running\';',
   },
   {
+    name: 'AnalysisId',
+    declaration: 'export type AnalysisId = Branded<\'AnalysisId\'>;',
+  },
+  {
     name: 'ApprovalOutcome',
     declaration: 'export type ApprovalOutcome = \'allowed-once\' | \'rejected\' | \'cancelled\' | \'unavailable\';',
   },
@@ -2664,6 +2723,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'ApprovalService',
     declaration: 'export class ApprovalService extends Service {\n    static Config: z<Config>;\n    constructor(ctx: Context, public config: Config);\n    setPolicy(agent: Agent, policy: ApprovalPolicy): void;\n    async request(req: ApprovalRequest): Promise<ApprovalOutcome>;\n    overrideOf(session: Session): ApprovalPolicy | undefined;\n}',
+  },
+  {
+    name: 'ApproveAndMountRequest',
+    declaration: 'export interface ApproveAndMountRequest {\n    readonly sessionId: SessionId;\n    readonly draftId: DraftId;\n    readonly reportId: ReportId;\n    readonly name: string;\n    readonly code: string;\n}',
+  },
+  {
+    name: 'ApproveAndMountResult',
+    declaration: 'export type ApproveAndMountResult = {\n    readonly ok: true;\n    readonly mounted: boolean;\n} | {\n    readonly ok: false;\n    readonly error: {\n        readonly code: \'safety-not-passed\';\n        readonly result: \'fail\' | \'needs-review\';\n    };\n};',
   },
   {
     name: 'AskUserQuestionAnswer',
@@ -2998,6 +3065,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface DownloadsApi {\n    sessionLog(request: {\n        sessionId: SessionId;\n        includeDescendants?: boolean;\n    }, signal: AbortSignal): Promise<Response>;\n}',
   },
   {
+    name: 'DraftId',
+    declaration: 'export type DraftId = Branded<\'DraftId\'>;',
+  },
+  {
     name: 'DshEnvironment',
     declaration: 'export type DshEnvironment = Readonly<Record<DshEnvironmentKey, string>>;',
   },
@@ -3026,8 +3097,32 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface EditGoalRequest {\n    readonly objective?: string;\n    readonly maxGoalRounds?: number;\n}',
   },
   {
+    name: 'Effort',
+    declaration: 'export type Effort = \'S\' | \'M\' | \'L\' | \'XL\';',
+  },
+  {
     name: 'EpochHeader',
     declaration: 'export interface EpochHeader {\n    config: LlmCallConfig;\n    adapterDefaults?: LlmCallConfigAdapterDefaults;\n    system?: string;\n    tools?: ToolSchema[];\n}',
+  },
+  {
+    name: 'EvolveAnalysis',
+    declaration: 'export interface EvolveAnalysis {\n    readonly analysisId: AnalysisId;\n    readonly feedbackIds: readonly FeedbackId[];\n    readonly status: \'queued\' | \'running\' | \'done\' | \'failed\';\n    readonly childSessionId?: SessionId;\n    readonly summary?: string;\n    readonly issueIds?: readonly IssueId[];\n    readonly error?: {\n        readonly name: string;\n        readonly code: string;\n    };\n    readonly startedAt: number;\n    readonly finishedAt?: number;\n}',
+  },
+  {
+    name: 'EvolveIssue',
+    declaration: 'export interface EvolveIssue {\n    readonly issueId: IssueId;\n    readonly feedbackIds: readonly FeedbackId[];\n    readonly analysisId: AnalysisId;\n    readonly title: string;\n    readonly description: string;\n    readonly suggestion: string;\n    readonly kind: IssueKind;\n    readonly target?: string;\n    readonly evidence: readonly string[];\n    readonly effort: Effort;\n    readonly priority: Priority;\n    readonly confidence: number;\n    readonly status: IssueStatus;\n    readonly createdAt: number;\n    readonly actedAt?: number;\n}',
+  },
+  {
+    name: 'EvolveSafetyCheck',
+    declaration: 'export interface EvolveSafetyCheck {\n    readonly id: string;\n    readonly label: string;\n    readonly verdict: \'pass\' | \'fail\' | \'needs-review\';\n    readonly detail?: string;\n}',
+  },
+  {
+    name: 'EvolveSafetyReport',
+    declaration: 'export interface EvolveSafetyReport {\n    readonly reportId: ReportId;\n    readonly draftId: DraftId;\n    readonly result: \'pass\' | \'fail\' | \'needs-review\';\n    readonly checks: readonly EvolveSafetyCheck[];\n    readonly scannedAt: number;\n}',
+  },
+  {
+    name: 'FeedbackId',
+    declaration: 'export type FeedbackId = Branded<\'FeedbackId\'>;',
   },
   {
     name: 'FileDiff',
@@ -3094,12 +3189,40 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface GenerateOptions {\n    provider: string;\n    model: string;\n    reasoningEffort?: ReasoningEffortId;\n    messages: Message[];\n    system?: string;\n    tools?: ToolSchema[];\n    temperature?: number;\n    maxTokens?: number;\n    stop?: string[];\n    signal?: AbortSignal;\n    sessionId?: Branded<\'SessionId\'>;\n    purpose?: \'compaction\' | \'session-title\';\n}',
   },
   {
+    name: 'GeneratePluginDraftFailure',
+    declaration: 'export type GeneratePluginDraftFailure = {\n    readonly code: \'issue-not-found\';\n    readonly issueId: IssueId;\n} | {\n    readonly code: \'driver-absent\';\n} | {\n    readonly code: \'invalid-target\';\n    readonly target: string;\n};',
+  },
+  {
+    name: 'GeneratePluginDraftRequest',
+    declaration: 'export interface GeneratePluginDraftRequest {\n    readonly issueId: IssueId;\n    readonly mode: \'create-new\' | \'bump-version\';\n    readonly target?: string;\n}',
+  },
+  {
+    name: 'GeneratePluginDraftResult',
+    declaration: 'export type GeneratePluginDraftResult = {\n    readonly ok: true;\n    readonly draftId: DraftId;\n    readonly name: string;\n    readonly mode: \'create-new\' | \'bump-version\';\n    readonly code: string;\n} | {\n    readonly ok: false;\n    readonly error: GeneratePluginDraftFailure;\n};',
+  },
+  {
+    name: 'GenerateProposalRequest',
+    declaration: 'export interface GenerateProposalRequest {\n    readonly issueId: IssueId;\n}',
+  },
+  {
+    name: 'GenerateProposalResult',
+    declaration: 'export type GenerateProposalResult = {\n    readonly ok: true;\n    readonly path: string;\n} | {\n    readonly ok: false;\n    readonly error: {\n        readonly code: \'issue-not-found\';\n        readonly issueId: IssueId;\n    };\n};',
+  },
+  {
     name: 'GenericCallView',
     declaration: 'export interface GenericCallView {\n    card: \'generic\';\n    title: string;\n    kind?: ToolCallKind;\n    rawInput?: unknown;\n    content?: ContentBlock[];\n    locations?: FileLocation[];\n}',
   },
   {
     name: 'GenericResultView',
     declaration: 'export interface GenericResultView {\n    card: \'generic\';\n    title?: string;\n    content?: ContentBlock[];\n}',
+  },
+  {
+    name: 'GetAnalysisRequest',
+    declaration: 'export interface GetAnalysisRequest {\n    readonly analysisId: AnalysisId;\n}',
+  },
+  {
+    name: 'GetAnalysisResult',
+    declaration: 'export interface GetAnalysisResult {\n    readonly analysis: EvolveAnalysis | null;\n}',
   },
   {
     name: 'GoalActivation',
@@ -3182,6 +3305,18 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface InvokeRemoteRequest {\n    readonly namespace: string;\n    readonly method: string;\n    readonly args: Readonly<Record<string, unknown>>;\n    readonly signal?: AbortSignal;\n}',
   },
   {
+    name: 'IssueId',
+    declaration: 'export type IssueId = Branded<\'IssueId\'>;',
+  },
+  {
+    name: 'IssueKind',
+    declaration: 'export type IssueKind = \'new-plugin\' | \'improve-plugin\' | \'config\' | \'prompt\' | \'tool\' | \'ux\' | \'architecture\' | \'other\';',
+  },
+  {
+    name: 'IssueStatus',
+    declaration: 'export type IssueStatus = \'pending\' | \'processing\' | \'done\' | \'rejected\';',
+  },
+  {
     name: 'JobDoneListener',
     declaration: 'export type JobDoneListener = (snapshot: JobSnapshot, owner: Agent | undefined) => void | PromiseLike<void>;',
   },
@@ -3260,6 +3395,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'KvUnitDescriptor',
     declaration: 'export interface KvUnitDescriptor {\n    readonly name: string;\n    readonly version: number;\n    readonly tables: readonly string[];\n    readonly hasGlobal: boolean;\n}',
+  },
+  {
+    name: 'ListPendingIssuesResult',
+    declaration: 'export interface ListPendingIssuesResult {\n    readonly issues: readonly EvolveIssue[];\n}',
   },
   {
     name: 'LlmAdapter',
@@ -3514,6 +3653,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type PreToolDecision = {\n    kind: \'allow\';\n} | {\n    kind: \'deny\';\n    reason: string;\n} | {\n    kind: \'ask\';\n    reason?: string;\n};',
   },
   {
+    name: 'Priority',
+    declaration: 'export type Priority = \'P0\' | \'P1\' | \'P2\';',
+  },
+  {
     name: 'ProjectionChangeListener',
     declaration: 'export type ProjectionChangeListener = (session: Session, key: Extract<keyof SessionProjectionMap, string>, value: unknown, seq: number) => void;',
   },
@@ -3576,6 +3719,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'RedactedSecret',
     declaration: 'export interface RedactedSecret {\n    path: string[];\n    set: boolean;\n}',
+  },
+  {
+    name: 'ReportId',
+    declaration: 'export type ReportId = Branded<\'ReportId\'>;',
   },
   {
     name: 'RequestContext',
@@ -3652,6 +3799,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'RunnerFailureRule',
     declaration: 'export interface RunnerFailureRule {\n    allowedExitCodes?: readonly number[];\n    fatalSignatures: readonly string[];\n    informationalLines?: readonly string[];\n}',
+  },
+  {
+    name: 'RunSafetyCheckRequest',
+    declaration: 'export interface RunSafetyCheckRequest {\n    readonly draftId: DraftId;\n    readonly code: string;\n}',
+  },
+  {
+    name: 'RunSafetyCheckResult',
+    declaration: 'export interface RunSafetyCheckResult {\n    readonly ok: true;\n    readonly report: EvolveSafetyReport;\n}',
   },
   {
     name: 'SandboxEnforcement',
@@ -3954,6 +4109,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface SessionTitleUserMessage {\n    readonly seq: number;\n    readonly text: string;\n}',
   },
   {
+    name: 'SetIssueStatusRequest',
+    declaration: 'export interface SetIssueStatusRequest {\n    readonly issueId: IssueId;\n    readonly status: IssueStatus;\n}',
+  },
+  {
+    name: 'SetIssueStatusResult',
+    declaration: 'export interface SetIssueStatusResult {\n    readonly ok: true;\n    readonly issue: EvolveIssue;\n}',
+  },
+  {
     name: 'SettingsApplies',
     declaration: 'export type SettingsApplies = \'live\' | \'restart\';',
   },
@@ -4160,6 +4323,26 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'SubagentStopReasonMap',
     declaration: 'export interface SubagentStopReasonMap {\n    completed: \'completed\';\n    aborted: \'aborted\';\n    error: \'error\';\n    \'max-tokens\': \'max-tokens\';\n    refusal: \'refusal\';\n}',
+  },
+  {
+    name: 'SubmitFeedbackFailure',
+    declaration: 'export type SubmitFeedbackFailure = {\n    readonly code: \'session-not-found\';\n    readonly sessionId: SessionId;\n} | {\n    readonly code: \'turn-not-found\';\n    readonly sessionId: SessionId;\n    readonly turn: number;\n} | {\n    readonly code: \'note-blank\';\n} | {\n    readonly code: \'note-too-large\';\n    readonly maxBytes: number;\n    readonly actualBytes: number;\n};',
+  },
+  {
+    name: 'SubmitFeedbackOk',
+    declaration: 'export interface SubmitFeedbackOk {\n    readonly ok: true;\n    readonly feedbackId: FeedbackId;\n}',
+  },
+  {
+    name: 'SubmitFeedbackRejected',
+    declaration: 'export type SubmitFeedbackRejected = {\n    readonly ok: false;\n    readonly error: SubmitFeedbackFailure;\n};',
+  },
+  {
+    name: 'SubmitFeedbackRequest',
+    declaration: 'export interface SubmitFeedbackRequest {\n    readonly sessionId: SessionId;\n    readonly turn: number;\n    readonly text: string;\n}',
+  },
+  {
+    name: 'SubmitFeedbackResult',
+    declaration: 'export type SubmitFeedbackResult = SubmitFeedbackOk | SubmitFeedbackRejected;',
   },
   {
     name: 'SubprocessCollect',

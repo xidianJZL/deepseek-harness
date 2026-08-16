@@ -38,3 +38,5 @@ apps/web/dist/
 worktrees/
 .agents/worktrees/
 .typert-*/
+# Out-of-tree companion project; never scanned by repo gates.
+00mac-soft/

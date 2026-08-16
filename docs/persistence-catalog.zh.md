@@ -391,6 +391,49 @@ export type SessionEvent<T extends SessionEventType = SessionEventType> = {
 
 来源：[`packages/compaction/compaction/src/types.ts:33`](../packages/compaction/compaction/src/types.ts)
 
+### `evolve/*`
+
+<a id="evolveanalysis--log-only"></a>
+
+#### `evolve/analysis` — log-only
+
+```ts persistence-catalog
+/** Lifecycle marker for one analysis run. Log-only. */
+'evolve/analysis': {
+  analysisId: string
+  feedbackId: string
+  status: 'running' | 'done' | 'failed'
+  childSessionId?: string
+}
+```
+
+来源：[`packages/feedback/self-evolve/src/events.ts:19`](../packages/feedback/self-evolve/src/events.ts)
+
+<a id="evolvefeedback--log-only"></a>
+
+#### `evolve/feedback` — log-only
+
+```ts persistence-catalog
+/**
+ * One submitted feedback item. Log-only and model-invisible; the
+ * authoritative record also lives in the `self_evolve` storage domain.
+ */
+'evolve/feedback': { feedbackId: string; turn: number; text: string }
+```
+
+来源：[`packages/feedback/self-evolve/src/events.ts:17`](../packages/feedback/self-evolve/src/events.ts)
+
+<a id="evolvesafety--log-only"></a>
+
+#### `evolve/safety` — log-only
+
+```ts persistence-catalog
+/** Safety-gate verdict marker for one plugin draft. Log-only. */
+'evolve/safety': { reportId: string; draftId: string; result: 'pass' | 'fail' | 'needs-review' }
+```
+
+来源：[`packages/feedback/self-evolve/src/events.ts:26`](../packages/feedback/self-evolve/src/events.ts)
+
 ### `feedback/*`
 
 <a id="feedbackrecord--log-only"></a>

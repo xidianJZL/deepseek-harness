@@ -1546,6 +1546,32 @@ export interface JsonRpcConfig {
 
 来源：[`packages/sdk/server/src/index.ts:29`](../packages/sdk/server/src/index.ts)
 
+<a id="deepseek-aidsh-self-evolve"></a>
+
+## `@deepseek-ai/dsh-self-evolve`
+
+需要：`sessions` · `storageDomain`
+
+```ts config-catalog
+/** Deployment policy for optional feedback text. */
+export interface Config {
+  /** Maximum UTF-8 byte length accepted for one feedback note. */
+  readonly maxNoteBytes: number
+  /** Whether a submitted feedback auto-triggers analysis. */
+  readonly trigger: 'auto' | 'manual'
+  /** Maximum number of issues one analysis may produce. */
+  readonly maxIssuesPerAnalysis: number
+  /** Workspace-relative directory receiving issue documents. */
+  readonly issueDir: string
+  /** Workspace-relative directory receiving proposal drafts. */
+  readonly proposalDir: string
+  /** Prefix for newly created plugin names. */
+  readonly pluginPrefix: string
+}
+```
+
+来源：[`packages/feedback/self-evolve/src/index.ts:51`](../packages/feedback/self-evolve/src/index.ts)
+
 <a id="deepseek-aidsh-session-persistence-jsonl"></a>
 
 ## `@deepseek-ai/dsh-session-persistence-jsonl`
@@ -3048,6 +3074,7 @@ export interface Config {
 - `@deepseek-ai/dsh-client-ui-model-selection`（[`packages/client/ui-model-selection/src/index.ts`](../packages/client/ui-model-selection/src/index.ts)）
 - `@deepseek-ai/dsh-client-ui-permission-presets`（[`packages/client/ui-permission-presets/src/index.ts`](../packages/client/ui-permission-presets/src/index.ts)）
 - `@deepseek-ai/dsh-client-ui-plan`（[`packages/client/ui-plan/src/index.ts`](../packages/client/ui-plan/src/index.ts)）
+- `@deepseek-ai/dsh-client-ui-self-evolve`（[`packages/client/ui-self-evolve/src/index.ts`](../packages/client/ui-self-evolve/src/index.ts)）
 - `@deepseek-ai/dsh-client-ui-settings`（[`packages/client/ui-settings/src/index.ts`](../packages/client/ui-settings/src/index.ts)）
 - `@deepseek-ai/dsh-client-ui-settings-general`（[`packages/client/ui-settings-general/src/index.ts`](../packages/client/ui-settings-general/src/index.ts)）
 - `@deepseek-ai/dsh-client-ui-settings-models`（[`packages/client/ui-settings-models/src/index.ts`](../packages/client/ui-settings-models/src/index.ts)）

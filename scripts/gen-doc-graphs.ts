@@ -222,6 +222,13 @@ const SERVICE_ROLES: ServiceRole[] = [
     note: 'Owns local per-assistant-message feedback, lifecycle and target validation, per-item compare-and-set, and the Host unary Remote contract without entering Session history or telemetry.',
   },
   {
+    key: 'selfEvolve',
+    pkg: 'self-evolve',
+    title: 'Feedback-driven self-evolution loop',
+    mode: 'core',
+    note: 'Records turn-level feedback as log-only events, analyzes it into improvement issues, generates proposals and plugin drafts, and gates plugin evolution behind a static safety scanner.',
+  },
+  {
     key: 'workspaceRegistry',
     pkg: 'workspace',
     title: 'Workspace entity registry',
